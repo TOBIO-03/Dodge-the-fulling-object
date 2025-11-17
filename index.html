@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Dodge the Falling Objects</title>
+    <style>
+        body {
+            margin: 0;
+            overflow: hidden;
+            background: #111;
+            font-family: Arial, sans-serif;
+            color: white;
+            text-align: center;
+        }
+
+        #game {
+            width: 400px;
+            height: 600px;
+            background: #222;
+            margin: 20px auto;
+            position: relative;
+            overflow: hidden;
+            border: 3px solid #555;
+        }
+
+        #player {
+            width: 50px;
+            height: 50px;
+            background: #00aaff;
+            position: absolute;
+            bottom: 20px;
+            left: 175px;
+            border-radius: 5px;
+        }
+
+        .obstacle {
+            width: 40px;
+            height: 40px;
+            position: absolute;
+            top: -50px;
+            border-radius: 5px;
+        }
+
+        #score {
+            font-size: 20px;
+        }
+
+        #scoreboard {
+            margin-top: 20px;
+            max-width: 400px;
+            margin-left: auto;
+            margin-right: auto;
+            background: #222;
+            padding: 10px;
+            border: 2px solid #555;
+            border-radius: 5px;
+        }
+
+        #scoreboard h2 {
+            margin: 5px;
+            font-size: 22px;
+        }
+
+        #scoreboard ul {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+
+        #scoreboard li {
+            padding: 5px;
+            margin: 2px 0;
+            background: #333;
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body>
+
+<h1>Dodge the Falling Objects</h1>
+<p id="score">Score: 0</p>
+
+<div id="game">
+    <div id="player"></div>
+</div>
+
+<div id="scoreboard">
+    <h2>Previous Scores</h2>
+    <ul id="scoreList"></ul>
+</div>
+
+<script>
+    const game = document.getElementById("game");
+    const player = document.getElementById("player");
+    const scoreDisplay = document.getElementById("score");
+    const scoreList = document.getElementById("scoreList");
+
+    let playerX = 175;
+    let speed = 3;
+    let score = 0;
+    let gameOver = false;
+
+    function loadScores() {
+        let scores = JSON.parse(localStorage.getItem("dodgeScores")) || [];
+        scoreList.innerHTML = "";
+        scores.forEach((s, i) => {
+            let li = document.createElement("li");
+            li.textContent = `Game ${i + 1}: ${s}`;
+            scoreList.appendChild(li);
+        });
+    }
+
+    function saveScore(newScore) {
+        let scores = JSON.parse(localStorage.getItem("dodgeScores")) || [];
+        scores.push(newScore);
+        localStorage.setItem("dodgeScores", JSON.stringify(scores));
+        loadScores();
+    }
+
+    loadScores();
+
+    function randomColor() {
+        const r = Math.floor(Math.random() * 256);
+        const g = Math.floor(Math.random() * 256);
+        const b = Math.floor(Math.random() * 256);
+        return `rgb(${r}, ${g}, ${b})`;
+    }
+
+    document.addEventListener("keydown", (e) => {
+        if (e.key === "ArrowLeft") playerX -= 20;
+        if (e.key === "ArrowRight") playerX += 20;
+
+        playerX = Math.max(0, Math.min(350, playerX));
+        player.style.left = playerX + "px";
+    });
+
+    function spawnObstacle() {
+        if (gameOver) return;
+
+        const obs = document.createElement("div");
+        obs.classList.add("obstacle");
+        obs.style.left = Math.floor(Math.random() * 360) + "px";
+        obs.style.background = randomColor();
+        game.appendChild(obs);
+
+        let obsY = -40;
+
+        function fall() {
+            if (gameOver) return;
+
+            obsY += speed;
+            obs.style.top = obsY + "px";
+
+            if (
+                obsY > 520 &&
+                obsY < 580 &&
+                parseInt(obs.style.left) < playerX + 50 &&
+                parseInt(obs.style.left) + 40 > playerX
+            ) {
+                gameOver = true;
+
+                saveScore(score); 
+
+                alert("Game Over! Score: " + score);
+                location.reload();
+            }
+
+            if (obsY < 650) {
+                requestAnimationFrame(fall);
+            } else {
+                obs.remove();
+                score++;
+                speed = 3 + score * 0.3; 
+                scoreDisplay.textContent = "Score: " + score;
+            }
+        }
+
+        fall();
+
+        setTimeout(spawnObstacle, 700);
+    }
+
+    spawnObstacle();
+</script>
+
+</body>
+</html>
